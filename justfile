@@ -1,12 +1,51 @@
 set shell := ["sh", "-cu"]
 
+create-year YEAR:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    CRATE="aoc{{YEAR}}"
+    if [[ ! "{{YEAR}}" =~ ^[0-9][0-9]$ ]]; then
+        echo "error: YEAR must be two digits, e.g. 'just create-year 26'" >&2
+        exit 1
+    fi
+    if [ -e "$CRATE" ]; then
+        echo "error: $CRATE already exists" >&2
+        exit 1
+    fi
+    mkdir -p "$CRATE/src"
+    {
+        echo "[package]"
+        echo "name = \"$CRATE\""
+        echo "version = \"0.1.0\""
+        echo "edition = \"2024\""
+        echo ""
+        echo "[dependencies]"
+        echo "aoc-main = { version = \"0.5.0\", features = [\"bench\"] }"
+        echo "aoc_utils = { path = \"../aoc_utils\" }"
+    } > "$CRATE/Cargo.toml"
+    # create-day adds each day's entry before the last line, so end on '}'
+    {
+        echo "#![recursion_limit = \"256\"]"
+        echo ""
+        echo "aoc_main::main! {"
+        echo "    year 20{{YEAR}};"
+        echo "}"
+    } > "$CRATE/src/main.rs"
+    sed -i "s/^members = \[/members = [\"$CRATE\", /" Cargo.toml
+    if ! grep -q "\"$CRATE\"" Cargo.toml; then
+        echo "error: could not add $CRATE to the workspace members in Cargo.toml" >&2
+        exit 1
+    fi
+    echo "Created $CRATE and added it to the workspace."
+    echo "aoc-main needs at least one day to compile: run 'just create-day {{YEAR}} 1' after the unlock."
+
 create-day YEAR DAY:
     #!/usr/bin/env bash
     set -euo pipefail
     FILENAME="aoc{{YEAR}}/src/day{{DAY}}.rs"
     MAINFILE="aoc{{YEAR}}/src/main.rs"
     if [ ! -f "$MAINFILE" ]; then
-        echo "error: $MAINFILE not found, create the aoc{{YEAR}} crate first" >&2
+        echo "error: $MAINFILE not found, run 'just create-year {{YEAR}}' first" >&2
         exit 1
     fi
     echo "Creating Rust file for year {{YEAR}}, day {{DAY}} at $FILENAME"
