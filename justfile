@@ -129,3 +129,30 @@ create-day YEAR DAY:
     else
         echo "$FILENAME already exists."
     fi
+
+run YEAR DAY:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    INPUT="input/20{{YEAR}}/day{{DAY}}.txt"
+    # aoc-main saves any response body as the input, even an error page
+    reject_error_page() {
+        if [ -f "$INPUT" ] && grep -q -i -E "^(Puzzle inputs differ by user|Please don't repeatedly request|404 Not Found|500 Internal Server Error)|<!DOCTYPE|<html" "$INPUT"; then
+            echo "error: $INPUT is an AoC error page, not a puzzle input:" >&2
+            head -c 200 "$INPUT" >&2
+            echo >&2
+            rm -f "$INPUT"
+            echo "Removed it. Refresh ~/.config/aoc/token.txt or wait for the unlock, then rerun." >&2
+            exit 1
+        fi
+    }
+    reject_error_page
+    # Puzzles unlock at midnight EST (05:00 UTC); never fetch before that
+    UNLOCK="$(date -u -d "20{{YEAR}}-12-{{DAY}} 05:00" +%s)"
+    if [ ! -f "$INPUT" ] && [ "$(date +%s)" -lt "$UNLOCK" ]; then
+        echo "error: day {{DAY}} unlocks at $(date -d "@$UNLOCK" '+%F %R %Z'), not fetching before then" >&2
+        exit 1
+    fi
+    status=0
+    cargo run --release -p aoc{{YEAR}} -- -d {{DAY}} || status=$?
+    reject_error_page
+    exit "$status"
