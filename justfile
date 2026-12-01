@@ -5,6 +5,10 @@ create-day YEAR DAY:
     set -euo pipefail
     FILENAME="aoc{{YEAR}}/src/day{{DAY}}.rs"
     MAINFILE="aoc{{YEAR}}/src/main.rs"
+    if [ ! -f "$MAINFILE" ]; then
+        echo "error: $MAINFILE not found, create the aoc{{YEAR}} crate first" >&2
+        exit 1
+    fi
     echo "Creating Rust file for year {{YEAR}}, day {{DAY}} at $FILENAME"
     
     if [ ! -f $FILENAME ]; then
@@ -57,8 +61,26 @@ create-day YEAR DAY:
         } > $FILENAME
         echo "Created $FILENAME"
 
-        # Insert 'mod dayXX;' after the second empty line
-        awk 'BEGIN{empty=0} /^$/{empty++} empty==2 && !printed && NF==0{print "mod day{{DAY}};"; printed=1} {print}' aoc{{YEAR}}/src/main.rs > tmpfile && mv -f tmpfile aoc{{YEAR}}/src/main.rs
+        # Insert 'mod dayXX;' after the last 'mod day' line, or before the
+        # macro (plus a blank line) for the year's first day
+        TMPFILE="$(mktemp)"
+        trap 'rm -f "$TMPFILE"' EXIT
+        awk -v mod="mod day{{DAY}};" '
+            { lines[NR] = $0 }
+            /^mod day[0-9]+;$/ { last = NR }
+            /^aoc_main::main!/ && !macro { macro = NR }
+            END {
+                if (!last && !macro) exit 1
+                for (i = 1; i <= NR; i++) {
+                    if (!last && i == macro) { print mod; print "" }
+                    print lines[i]
+                    if (i == last) print mod
+                }
+            }' "$MAINFILE" > "$TMPFILE" || {
+            echo "error: no 'mod dayN;' line or 'aoc_main::main!' in $MAINFILE" >&2
+            exit 1
+        }
+        cat "$TMPFILE" > "$MAINFILE"
 
     
         # Insert 'dayXX : generator => part_1, part_2;' before the last line of the macro in main.rs
