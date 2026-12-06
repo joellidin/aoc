@@ -1,4 +1,7 @@
-use std::{fmt::Debug, ops::Add};
+use std::{
+    fmt::Debug,
+    ops::{Add, Sub},
+};
 
 /// A 2D vector with generic coordinates.
 ///
@@ -189,6 +192,120 @@ where
         Vec2 {
             x: self.x + other.0,
             y: self.y + other.1,
+        }
+    }
+}
+
+/// Implements the `Sub` trait for `Vec2<T>`.
+///
+/// This allows subtracting one `Vec2<T>` from another element-wise, returning a new `Vec2<T>`.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Ensures conversion from `i64` when needed.
+///   - `TryInto<usize>`: Supports casting to `usize` for compatibility.
+///   - `Sub<Output = T>`: Supports subtraction.
+///   - `Debug`: Enables debug output.
+///   - `Copy`: Allows value copying.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Subtraction
+///
+/// - `other.x` is subtracted from `x`.
+/// - `other.y` is subtracted from `y`.
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec2;
+///
+/// let v1: Vec2<i32> = Vec2 { x: 10, y: 20 };
+/// let v2: Vec2<i32> = Vec2 { x: 5, y: 15 };
+/// let result = v1 - v2;
+///
+/// assert_eq!(result, Vec2 { x: 5, y: 5 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows, for example when an
+/// unsigned `T` would go below zero.
+impl<T> Sub for Vec2<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Sub<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Subtracts `other` from `self` element-wise.
+    ///
+    /// - Returns a new `Vec2<T>` where:
+    ///   - `x = self.x - other.x`
+    ///   - `y = self.y - other.y`
+    fn sub(self, other: Self) -> Self::Output {
+        Vec2 {
+            x: self.x - other.x,
+            y: self.y - other.y,
+        }
+    }
+}
+
+/// Implements the `Sub` trait for subtracting a tuple `(T, T)` from a `Vec2<T>`.
+///
+/// This allows subtracting a 2-tuple directly from a `Vec2<T>` instance, element-wise.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Enables conversion from `i64`.
+///   - `TryInto<usize>`: Supports casting to `usize`.
+///   - `Sub<Output = T>`: Supports subtraction.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required for copying values.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Subtraction
+///
+/// - `other.0` is subtracted from `x`
+/// - `other.1` is subtracted from `y`
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec2;
+///
+/// let vec = Vec2 { x: 10, y: 20 };
+/// let tuple = (5, 15);
+/// let result = vec - tuple;
+///
+/// assert_eq!(result, Vec2 { x: 5, y: 5 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows, for example when an
+/// unsigned `T` would go below zero.
+impl<T> Sub<(T, T)> for Vec2<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Sub<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Subtracts a tuple `(T, T)` from a `Vec2<T>` element-wise.
+    ///
+    /// - Returns a new `Vec2<T>` where:
+    ///   - `x = self.x - other.0`
+    ///   - `y = self.y - other.1`
+    fn sub(self, other: (T, T)) -> Self::Output {
+        Vec2 {
+            x: self.x - other.0,
+            y: self.y - other.1,
         }
     }
 }
@@ -413,6 +530,126 @@ where
     }
 }
 
+/// Implements the `Sub` trait for `Vec3<T>`.
+///
+/// This allows subtracting one `Vec3<T>` from another element-wise, returning a new `Vec3<T>`.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Allows type conversion from `i64`.
+///   - `TryInto<usize>`: Enables casting to `usize`.
+///   - `Sub<Output = T>`: Supports subtraction.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Allows value copying.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Subtraction
+///
+/// - `other.x` is subtracted from `x`
+/// - `other.y` is subtracted from `y`
+/// - `other.z` is subtracted from `z`
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec3;
+///
+/// let vec1 = Vec3 { x: 10, y: 20, z: 30 };
+/// let vec2 = Vec3 { x: 5, y: 15, z: 25 };
+/// let result = vec1 - vec2;
+///
+/// assert_eq!(result, Vec3 { x: 5, y: 5, z: 5 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows, for example when an
+/// unsigned `T` would go below zero.
+impl<T> Sub for Vec3<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Sub<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Subtracts `other` from `self` element-wise.
+    ///
+    /// - Returns a new `Vec3<T>` where:
+    ///   - `x = self.x - other.x`
+    ///   - `y = self.y - other.y`
+    ///   - `z = self.z - other.z`
+    fn sub(self, other: Self) -> Self::Output {
+        Vec3 {
+            x: self.x - other.x,
+            y: self.y - other.y,
+            z: self.z - other.z,
+        }
+    }
+}
+
+/// Implements the `Sub` trait for subtracting a tuple `(T, T, T)` from a `Vec3<T>`.
+///
+/// This allows subtracting a 3-tuple directly from a `Vec3<T>` instance, element-wise.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Allows type conversion from `i64`.
+///   - `TryInto<usize>`: Enables casting to `usize`.
+///   - `Sub<Output = T>`: Supports subtraction.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required to allow value copying.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Subtraction
+///
+/// - `other.0` is subtracted from `x`
+/// - `other.1` is subtracted from `y`
+/// - `other.2` is subtracted from `z`
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec3;
+///
+/// let vec = Vec3 { x: 10, y: 20, z: 30 };
+/// let tuple = (5, 15, 25);
+/// let result = vec - tuple;
+///
+/// assert_eq!(result, Vec3 { x: 5, y: 5, z: 5 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows, for example when an
+/// unsigned `T` would go below zero.
+impl<T> Sub<(T, T, T)> for Vec3<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Sub<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Subtracts a tuple `(T, T, T)` from a `Vec3<T>` element-wise.
+    ///
+    /// - Returns a new `Vec3<T>` where:
+    ///   - `x = self.x - other.0`
+    ///   - `y = self.y - other.1`
+    ///   - `z = self.z - other.2`
+    fn sub(self, other: (T, T, T)) -> Self::Output {
+        Vec3 {
+            x: self.x - other.0,
+            y: self.y - other.1,
+            z: self.z - other.2,
+        }
+    }
+}
+
 // Macros to implement From for multiple integer types
 macro_rules! impl_from_tuple_for_vec2 {
     ($($from_type:ty),+) => {
@@ -568,6 +805,39 @@ mod tests {
             let result = vec + (5, 15);
             assert_eq!(result, Vec2 { x: 15, y: 35 });
         }
+
+        // Sub trait tests
+        #[test]
+        fn sub_vec2() {
+            let v1: Vec2<i32> = Vec2 { x: 10, y: 20 };
+            let v2: Vec2<i32> = Vec2 { x: 5, y: 15 };
+            let result = v1 - v2;
+            assert_eq!(result, Vec2 { x: 5, y: 5 });
+        }
+
+        #[test]
+        fn sub_tuple_from_vec2() {
+            let vec: Vec2<i32> = Vec2 { x: 10, y: 20 };
+            let result = vec - (5, 15);
+            assert_eq!(result, Vec2 { x: 5, y: 5 });
+        }
+
+        #[test]
+        fn sub_vec2_below_zero() {
+            let v1: Vec2<i32> = Vec2 { x: 3, y: 4 };
+            let v2: Vec2<i32> = Vec2 { x: 5, y: 10 };
+            let result = v1 - v2;
+            assert_eq!(result, Vec2 { x: -2, y: -6 });
+        }
+
+        #[test]
+        #[cfg(debug_assertions)]
+        #[should_panic(expected = "attempt to subtract with overflow")]
+        fn sub_vec2_unsigned_underflow_panic() {
+            let v1: Vec2<u32> = Vec2 { x: 3, y: 4 };
+            let v2: Vec2<u32> = Vec2 { x: 5, y: 0 };
+            let _result = v1 - v2;
+        }
     }
 
     mod vec3_tests {
@@ -706,6 +976,54 @@ mod tests {
                     z: 55
                 }
             );
+        }
+
+        // Sub trait tests
+        #[test]
+        fn sub_vec3() {
+            let v1: Vec3<i32> = Vec3 {
+                x: 10,
+                y: 20,
+                z: 30,
+            };
+            let v2: Vec3<i32> = Vec3 { x: 5, y: 15, z: 25 };
+            let result = v1 - v2;
+            assert_eq!(result, Vec3 { x: 5, y: 5, z: 5 });
+        }
+
+        #[test]
+        fn sub_tuple_from_vec3() {
+            let vec: Vec3<i32> = Vec3 {
+                x: 10,
+                y: 20,
+                z: 30,
+            };
+            let result = vec - (5, 15, 25);
+            assert_eq!(result, Vec3 { x: 5, y: 5, z: 5 });
+        }
+
+        #[test]
+        fn sub_vec3_below_zero() {
+            let v1: Vec3<i32> = Vec3 { x: 3, y: 4, z: 5 };
+            let v2: Vec3<i32> = Vec3 { x: 5, y: 10, z: 20 };
+            let result = v1 - v2;
+            assert_eq!(
+                result,
+                Vec3 {
+                    x: -2,
+                    y: -6,
+                    z: -15
+                }
+            );
+        }
+
+        #[test]
+        #[cfg(debug_assertions)]
+        #[should_panic(expected = "attempt to subtract with overflow")]
+        fn sub_vec3_unsigned_underflow_panic() {
+            let v1: Vec3<u32> = Vec3 { x: 3, y: 4, z: 5 };
+            let v2: Vec3<u32> = Vec3 { x: 0, y: 0, z: 6 };
+            let _result = v1 - v2;
         }
     }
 }
