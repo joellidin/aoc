@@ -1,6 +1,6 @@
 use std::{
     fmt::Debug,
-    ops::{Add, Sub},
+    ops::{Add, Div, Sub},
 };
 
 /// A 2D vector with generic coordinates.
@@ -306,6 +306,68 @@ where
         Vec2 {
             x: self.x - other.0,
             y: self.y - other.1,
+        }
+    }
+}
+
+/// Implements the `Div` trait for dividing a `Vec2<T>` by a number.
+///
+/// This divides both components by the same value, for example to halve a sum
+/// and get the midpoint of two points.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Enables conversion from `i64`.
+///   - `TryInto<usize>`: Supports casting to `usize`.
+///   - `Div<Output = T>`: Supports division.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required for copying values.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Division
+///
+/// - `x` is divided by `rhs`
+/// - `y` is divided by `rhs`
+///
+/// For integer types this rounds toward zero, like `/` on the components
+/// themselves: `-7 / 2` is `-3`, not `-4`. Use `div_euclid` on the components
+/// if you need to round down.
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec2;
+///
+/// let a = Vec2 { x: 2, y: 10 };
+/// let b = Vec2 { x: 8, y: 20 };
+/// let midpoint = (a + b) / 2;
+///
+/// assert_eq!(midpoint, Vec2 { x: 5, y: 15 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in every build if `rhs` is zero. For signed integers it also panics
+/// when dividing the minimum value by `-1`, for example `i32::MIN / -1`.
+impl<T> Div<T> for Vec2<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Div<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Divides each component of `self` by `rhs`.
+    ///
+    /// - Returns a new `Vec2<T>` where:
+    ///   - `x = self.x / rhs`
+    ///   - `y = self.y / rhs`
+    fn div(self, rhs: T) -> Self::Output {
+        Vec2 {
+            x: self.x / rhs,
+            y: self.y / rhs,
         }
     }
 }
@@ -650,6 +712,71 @@ where
     }
 }
 
+/// Implements the `Div` trait for dividing a `Vec3<T>` by a number.
+///
+/// This divides all three components by the same value, for example to halve
+/// a sum and get the midpoint of two points.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Allows type conversion from `i64`.
+///   - `TryInto<usize>`: Enables casting to `usize`.
+///   - `Div<Output = T>`: Supports division.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Allows value copying.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Division
+///
+/// - `x` is divided by `rhs`
+/// - `y` is divided by `rhs`
+/// - `z` is divided by `rhs`
+///
+/// For integer types this rounds toward zero, like `/` on the components
+/// themselves: `-7 / 2` is `-3`, not `-4`. Use `div_euclid` on the components
+/// if you need to round down.
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec3;
+///
+/// let a = Vec3 { x: 2, y: 10, z: 4 };
+/// let b = Vec3 { x: 8, y: 20, z: 6 };
+/// let midpoint = (a + b) / 2;
+///
+/// assert_eq!(midpoint, Vec3 { x: 5, y: 15, z: 5 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in every build if `rhs` is zero. For signed integers it also panics
+/// when dividing the minimum value by `-1`, for example `i32::MIN / -1`.
+impl<T> Div<T> for Vec3<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Div<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Divides each component of `self` by `rhs`.
+    ///
+    /// - Returns a new `Vec3<T>` where:
+    ///   - `x = self.x / rhs`
+    ///   - `y = self.y / rhs`
+    ///   - `z = self.z / rhs`
+    fn div(self, rhs: T) -> Self::Output {
+        Vec3 {
+            x: self.x / rhs,
+            y: self.y / rhs,
+            z: self.z / rhs,
+        }
+    }
+}
+
 // Macros to implement From for multiple integer types
 macro_rules! impl_from_tuple_for_vec2 {
     ($($from_type:ty),+) => {
@@ -838,6 +965,28 @@ mod tests {
             let v2: Vec2<u32> = Vec2 { x: 5, y: 0 };
             let _result = v1 - v2;
         }
+
+        // Div trait tests
+        #[test]
+        fn div_vec2() {
+            let v = Vec2 { x: 10, y: 20 };
+            let result = v / 2;
+            assert_eq!(result, Vec2 { x: 5, y: 10 });
+        }
+
+        #[test]
+        fn div_vec2_rounds_toward_zero() {
+            let v = Vec2 { x: 7, y: -7 };
+            let result = v / 2;
+            assert_eq!(result, Vec2 { x: 3, y: -3 });
+        }
+
+        #[test]
+        #[should_panic(expected = "attempt to divide by zero")]
+        fn div_vec2_by_zero_panic() {
+            let v = Vec2 { x: 1, y: 1 };
+            let _result = v / 0;
+        }
     }
 
     mod vec3_tests {
@@ -1024,6 +1173,32 @@ mod tests {
             let v1: Vec3<u32> = Vec3 { x: 3, y: 4, z: 5 };
             let v2: Vec3<u32> = Vec3 { x: 0, y: 0, z: 6 };
             let _result = v1 - v2;
+        }
+
+        // Div trait tests
+        #[test]
+        fn div_vec3() {
+            let v = Vec3 {
+                x: 10,
+                y: 20,
+                z: 30,
+            };
+            let result = v / 2;
+            assert_eq!(result, Vec3 { x: 5, y: 10, z: 15 });
+        }
+
+        #[test]
+        fn div_vec3_rounds_toward_zero() {
+            let v = Vec3 { x: 7, y: -7, z: 1 };
+            let result = v / 2;
+            assert_eq!(result, Vec3 { x: 3, y: -3, z: 0 });
+        }
+
+        #[test]
+        #[should_panic(expected = "attempt to divide by zero")]
+        fn div_vec3_by_zero_panic() {
+            let v = Vec3 { x: 1, y: 1, z: 1 };
+            let _result = v / 0;
         }
     }
 }
