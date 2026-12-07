@@ -1,6 +1,6 @@
 use std::{
     fmt::Debug,
-    ops::{Add, Div, Mul, Sub},
+    ops::{Add, Div, Mul, Rem, Sub},
 };
 
 /// A 2D vector with generic coordinates.
@@ -75,6 +75,112 @@ where
     /// Panics if the conversion to `usize` fails.
     pub fn j(&self) -> usize {
         self.x.try_into().expect("Failed to convert x to usize")
+    }
+}
+
+impl<T> Vec2<T>
+where
+    T: TryFrom<i64>
+        + TryInto<usize>
+        + Add<Output = T>
+        + Sub<Output = T>
+        + Mul<Output = T>
+        + Rem<Output = T>
+        + Debug
+        + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    /// Returns the dot product, `self.x * other.x + self.y * other.y`.
+    ///
+    /// It is 0 when the vectors are at a right angle, positive when they point
+    /// roughly the same way, and negative when they point roughly opposite ways.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use aoc_utils::vec::Vec2;
+    ///
+    /// let right = Vec2 { x: 1, y: 0 };
+    /// let up = Vec2 { x: 0, y: 1 };
+    ///
+    /// assert_eq!(right.dot(up), 0);
+    /// assert_eq!(Vec2 { x: 3, y: -4 }.dot(Vec2 { x: 2, y: 5 }), -14);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics in debug builds if the result overflows.
+    pub fn dot(self, other: Self) -> T {
+        self.x * other.x + self.y * other.y
+    }
+
+    /// Returns the 2D cross product, `self.x * other.y - self.y * other.x`.
+    ///
+    /// This is the `z` part of the 3D cross product, and the signed area of the
+    /// parallelogram the two vectors span. Its sign says which way `other`
+    /// turns from `self`: positive is counterclockwise when y points up
+    /// (clockwise on a grid where y grows downward), negative is the other way,
+    /// and 0 means the vectors are parallel.
+    ///
+    /// Summing it over each pair of neighbouring corners of a polygon gives
+    /// twice the polygon's area (the shoelace formula).
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use aoc_utils::vec::Vec2;
+    ///
+    /// let corners = [
+    ///     Vec2 { x: 0, y: 0 },
+    ///     Vec2 { x: 4, y: 0 },
+    ///     Vec2 { x: 4, y: 3 },
+    ///     Vec2 { x: 0, y: 3 },
+    /// ];
+    /// let twice_area: i32 = (0..corners.len())
+    ///     .map(|i| corners[i].cross(corners[(i + 1) % corners.len()]))
+    ///     .sum();
+    ///
+    /// assert_eq!(twice_area / 2, 12);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics in debug builds if the result overflows, which includes going
+    /// below zero for an unsigned `T`.
+    pub fn cross(self, other: Self) -> T {
+        self.x * other.y - self.y * other.x
+    }
+
+    /// Wraps each component into `0..size`, like `rem_euclid` on integers.
+    ///
+    /// Unlike `%`, the result is never negative: `-1 % 5` is `-1`, but `-1`
+    /// wraps to `4`. Use it to keep a position on a grid whose edges wrap
+    /// around. Every component of `size` must be positive.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use aoc_utils::vec::Vec2;
+    ///
+    /// let size = Vec2 { x: 10, y: 6 };
+    /// let start = Vec2 { x: 3, y: 1 };
+    /// let velocity = Vec2 { x: -2, y: 5 };
+    /// let after_100_steps = (start + velocity * 100).rem_euclid(size);
+    ///
+    /// assert_eq!(after_100_steps, Vec2 { x: 3, y: 3 });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics in every build if a component of `size` is zero. In debug builds
+    /// it also panics if a component of `size` is more than half of `T`'s
+    /// maximum, since the wrapping adds `size` once.
+    pub fn rem_euclid(self, size: Self) -> Self {
+        Vec2 {
+            x: (self.x % size.x + size.x) % size.x,
+            y: (self.y % size.y + size.y) % size.y,
+        }
     }
 }
 
@@ -521,6 +627,102 @@ where
     /// Panics if the conversion to `usize` fails.
     pub fn k(&self) -> usize {
         self.z.try_into().expect("Failed to convert z to usize")
+    }
+}
+
+impl<T> Vec3<T>
+where
+    T: TryFrom<i64>
+        + TryInto<usize>
+        + Add<Output = T>
+        + Sub<Output = T>
+        + Mul<Output = T>
+        + Rem<Output = T>
+        + Debug
+        + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    /// Returns the dot product, `self.x * other.x + self.y * other.y + self.z * other.z`.
+    ///
+    /// It is 0 when the vectors are at a right angle, positive when they point
+    /// roughly the same way, and negative when they point roughly opposite ways.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use aoc_utils::vec::Vec3;
+    ///
+    /// let a = Vec3 { x: 1, y: 2, z: 3 };
+    /// let b = Vec3 { x: 4, y: -5, z: 6 };
+    ///
+    /// assert_eq!(a.dot(b), 12);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics in debug builds if the result overflows.
+    pub fn dot(self, other: Self) -> T {
+        self.x * other.x + self.y * other.y + self.z * other.z
+    }
+
+    /// Returns the cross product, a vector at a right angle to both `self` and `other`.
+    ///
+    /// Its direction follows the right-hand rule (`x` cross `y` is `z`), its
+    /// length is the area of the parallelogram the two vectors span, and it is
+    /// the zero vector when they are parallel.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use aoc_utils::vec::Vec3;
+    ///
+    /// let x = Vec3 { x: 1, y: 0, z: 0 };
+    /// let y = Vec3 { x: 0, y: 1, z: 0 };
+    ///
+    /// assert_eq!(x.cross(y), Vec3 { x: 0, y: 0, z: 1 });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics in debug builds if a component overflows, which includes going
+    /// below zero for an unsigned `T`.
+    pub fn cross(self, other: Self) -> Self {
+        Vec3 {
+            x: self.y * other.z - self.z * other.y,
+            y: self.z * other.x - self.x * other.z,
+            z: self.x * other.y - self.y * other.x,
+        }
+    }
+
+    /// Wraps each component into `0..size`, like `rem_euclid` on integers.
+    ///
+    /// Unlike `%`, the result is never negative: `-1 % 5` is `-1`, but `-1`
+    /// wraps to `4`. Use it to keep a position in a space whose edges wrap
+    /// around. Every component of `size` must be positive.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use aoc_utils::vec::Vec3;
+    ///
+    /// let size = Vec3 { x: 5, y: 5, z: 5 };
+    /// let position = Vec3 { x: -1, y: 7, z: 5 };
+    ///
+    /// assert_eq!(position.rem_euclid(size), Vec3 { x: 4, y: 2, z: 0 });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics in every build if a component of `size` is zero. In debug builds
+    /// it also panics if a component of `size` is more than half of `T`'s
+    /// maximum, since the wrapping adds `size` once.
+    pub fn rem_euclid(self, size: Self) -> Self {
+        Vec3 {
+            x: (self.x % size.x + size.x) % size.x,
+            y: (self.y % size.y + size.y) % size.y,
+            z: (self.z % size.z + size.z) % size.z,
+        }
     }
 }
 
@@ -1205,6 +1407,64 @@ mod tests {
             let v = Vec2 { x: i32::MAX, y: 0 };
             let _result = v * 2;
         }
+
+        // dot, cross and rem_euclid tests
+        #[test]
+        fn dot_vec2() {
+            let a = Vec2 { x: 3, y: -4 };
+            let b = Vec2 { x: 2, y: 5 };
+            assert_eq!(a.dot(b), -14);
+        }
+
+        #[test]
+        fn dot_vec2_right_angle() {
+            let a = Vec2 { x: 1, y: 2 };
+            let b = Vec2 { x: -2, y: 1 };
+            assert_eq!(a.dot(b), 0);
+        }
+
+        #[test]
+        fn cross_vec2_turns() {
+            let right = Vec2 { x: 1, y: 0 };
+            let up = Vec2 { x: 0, y: 1 };
+            assert_eq!(right.cross(up), 1);
+            assert_eq!(up.cross(right), -1);
+        }
+
+        #[test]
+        fn cross_vec2_parallel() {
+            let a = Vec2 { x: 2, y: 4 };
+            let b = Vec2 { x: 1, y: 2 };
+            assert_eq!(a.cross(b), 0);
+        }
+
+        #[test]
+        fn rem_euclid_vec2() {
+            let v = Vec2 { x: -1, y: 7 };
+            let size = Vec2 { x: 5, y: 5 };
+            assert_eq!(v.rem_euclid(size), Vec2 { x: 4, y: 2 });
+        }
+
+        #[test]
+        fn rem_euclid_vec2_inside() {
+            let v = Vec2 { x: 3, y: 0 };
+            let size = Vec2 { x: 5, y: 5 };
+            assert_eq!(v.rem_euclid(size), Vec2 { x: 3, y: 0 });
+        }
+
+        #[test]
+        fn rem_euclid_vec2_unsigned() {
+            let v: Vec2<u32> = Vec2 { x: 7, y: 3 };
+            let size = Vec2 { x: 5, y: 5 };
+            assert_eq!(v.rem_euclid(size), Vec2 { x: 2, y: 3 });
+        }
+
+        #[test]
+        #[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
+        fn rem_euclid_vec2_zero_size_panic() {
+            let v = Vec2 { x: 1, y: 1 };
+            let _result = v.rem_euclid(Vec2 { x: 0, y: 5 });
+        }
     }
 
     mod vec3_tests {
@@ -1464,6 +1724,53 @@ mod tests {
                 z: 0,
             };
             let _result = v * 2;
+        }
+
+        // dot, cross and rem_euclid tests
+        #[test]
+        fn dot_vec3() {
+            let a = Vec3 { x: 1, y: 2, z: 3 };
+            let b = Vec3 { x: 4, y: -5, z: 6 };
+            assert_eq!(a.dot(b), 12);
+        }
+
+        #[test]
+        fn cross_vec3_axes() {
+            let x = Vec3 { x: 1, y: 0, z: 0 };
+            let y = Vec3 { x: 0, y: 1, z: 0 };
+            assert_eq!(x.cross(y), Vec3 { x: 0, y: 0, z: 1 });
+            assert_eq!(y.cross(x), Vec3 { x: 0, y: 0, z: -1 });
+        }
+
+        #[test]
+        fn cross_vec3_right_angle_to_both() {
+            let a = Vec3 { x: 1, y: 2, z: 3 };
+            let b = Vec3 { x: 4, y: 5, z: 6 };
+            let result = a.cross(b);
+            assert_eq!(result, Vec3 { x: -3, y: 6, z: -3 });
+            assert_eq!(result.dot(a), 0);
+            assert_eq!(result.dot(b), 0);
+        }
+
+        #[test]
+        fn cross_vec3_parallel() {
+            let a = Vec3 { x: 1, y: 2, z: 3 };
+            let b = Vec3 { x: 2, y: 4, z: 6 };
+            assert_eq!(a.cross(b), Vec3 { x: 0, y: 0, z: 0 });
+        }
+
+        #[test]
+        fn rem_euclid_vec3() {
+            let v = Vec3 { x: -1, y: 7, z: 5 };
+            let size = Vec3 { x: 5, y: 5, z: 5 };
+            assert_eq!(v.rem_euclid(size), Vec3 { x: 4, y: 2, z: 0 });
+        }
+
+        #[test]
+        #[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
+        fn rem_euclid_vec3_zero_size_panic() {
+            let v = Vec3 { x: 1, y: 1, z: 1 };
+            let _result = v.rem_euclid(Vec3 { x: 5, y: 0, z: 5 });
         }
     }
 }
