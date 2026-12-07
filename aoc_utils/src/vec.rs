@@ -393,7 +393,9 @@ where
 /// - `x` is multiplied by `rhs`
 /// - `y` is multiplied by `rhs`
 ///
-/// The number goes on the right: `v * 2` works, but `2 * v` does not.
+/// The number can go on either side: `2 * v` is the same as `v * 2`. The
+/// left-hand form works for `i8`, `i16`, `i32`, `i64`, `isize` and their
+/// unsigned versions.
 ///
 /// # Example
 ///
@@ -405,6 +407,7 @@ where
 /// let after_three_steps = position + direction * 3;
 ///
 /// assert_eq!(after_three_steps, Vec2 { x: 1, y: -1 });
+/// assert_eq!(3 * direction, direction * 3);
 /// ```
 ///
 /// # Panics
@@ -858,7 +861,9 @@ where
 /// - `y` is multiplied by `rhs`
 /// - `z` is multiplied by `rhs`
 ///
-/// The number goes on the right: `v * 2` works, but `2 * v` does not.
+/// The number can go on either side: `2 * v` is the same as `v * 2`. The
+/// left-hand form works for `i8`, `i16`, `i32`, `i64`, `isize` and their
+/// unsigned versions.
 ///
 /// # Example
 ///
@@ -870,6 +875,7 @@ where
 /// let after_three_steps = position + direction * 3;
 ///
 /// assert_eq!(after_three_steps, Vec3 { x: 1, y: -1, z: 9 });
+/// assert_eq!(3 * direction, direction * 3);
 /// ```
 ///
 /// # Panics
@@ -981,6 +987,61 @@ macro_rules! impl_from_tuple_for_vec3 {
 // Implement From for a variety of integral types
 impl_from_tuple_for_vec2!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize);
 impl_from_tuple_for_vec3!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize);
+
+// Macro to implement `number * vector` for multiple integer types. Rust's
+// orphan rule forbids a generic `impl<T> Mul<Vec2<T>> for T` (error E0210),
+// since `T` could be any type, even one from another crate, so each number
+// type gets its own impl.
+macro_rules! impl_mul_vec_for_number {
+    ($($number:ty),+) => {
+        $(
+            impl Mul<Vec2<$number>> for $number {
+                type Output = Vec2<$number>;
+
+                #[doc = concat!("Multiplies a `Vec2<", stringify!($number), ">` by a number on the left, so `2 * v` is the same as `v * 2`.")]
+                #[doc = ""]
+                #[doc = "# Panics"]
+                #[doc = ""]
+                #[doc = "Panics in debug builds if a component overflows."]
+                #[doc = ""]
+                #[doc = "# Examples"]
+                #[doc = ""]
+                #[doc = "```"]
+                #[doc = "# use aoc_utils::vec::Vec2;"]
+                #[doc = concat!("let v: Vec2<", stringify!($number), "> = Vec2 { x: 3, y: 4 };")]
+                #[doc = "assert_eq!(2 * v, Vec2 { x: 6, y: 8 });"]
+                #[doc = "```"]
+                fn mul(self, rhs: Vec2<$number>) -> Self::Output {
+                    rhs * self
+                }
+            }
+
+            impl Mul<Vec3<$number>> for $number {
+                type Output = Vec3<$number>;
+
+                #[doc = concat!("Multiplies a `Vec3<", stringify!($number), ">` by a number on the left, so `2 * v` is the same as `v * 2`.")]
+                #[doc = ""]
+                #[doc = "# Panics"]
+                #[doc = ""]
+                #[doc = "Panics in debug builds if a component overflows."]
+                #[doc = ""]
+                #[doc = "# Examples"]
+                #[doc = ""]
+                #[doc = "```"]
+                #[doc = "# use aoc_utils::vec::Vec3;"]
+                #[doc = concat!("let v: Vec3<", stringify!($number), "> = Vec3 { x: 3, y: 4, z: 5 };")]
+                #[doc = "assert_eq!(2 * v, Vec3 { x: 6, y: 8, z: 10 });"]
+                #[doc = "```"]
+                fn mul(self, rhs: Vec3<$number>) -> Self::Output {
+                    rhs * self
+                }
+            }
+        )+
+    };
+}
+
+// Implement `number * vector` for a variety of integral types
+impl_mul_vec_for_number!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize);
 
 #[cfg(test)]
 mod tests {
@@ -1122,6 +1183,19 @@ mod tests {
             let v = Vec2 { x: 3, y: -4 };
             let result = v * -3;
             assert_eq!(result, Vec2 { x: -9, y: 12 });
+        }
+
+        #[test]
+        fn mul_vec2_number_on_left() {
+            let v = Vec2 { x: 3, y: -4 };
+            assert_eq!(2 * v, Vec2 { x: 6, y: -8 });
+            assert_eq!(2 * v, v * 2);
+        }
+
+        #[test]
+        fn mul_vec2_number_on_left_unsigned() {
+            let v: Vec2<u64> = Vec2 { x: 3, y: 4 };
+            assert_eq!(2 * v, Vec2 { x: 6, y: 8 });
         }
 
         #[test]
@@ -1365,6 +1439,19 @@ mod tests {
                     z: -15
                 }
             );
+        }
+
+        #[test]
+        fn mul_vec3_number_on_left() {
+            let v = Vec3 { x: 3, y: -4, z: 5 };
+            assert_eq!(2 * v, Vec3 { x: 6, y: -8, z: 10 });
+            assert_eq!(2 * v, v * 2);
+        }
+
+        #[test]
+        fn mul_vec3_number_on_left_unsigned() {
+            let v: Vec3<u64> = Vec3 { x: 3, y: 4, z: 5 };
+            assert_eq!(2 * v, Vec3 { x: 6, y: 8, z: 10 });
         }
 
         #[test]
