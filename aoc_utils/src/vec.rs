@@ -62,7 +62,9 @@ where
     ///
     /// Panics if the conversion to `usize` fails.
     pub fn i(&self) -> usize {
-        self.y.try_into().expect("Failed to convert y to usize")
+        self.y
+            .try_into()
+            .expect("y should be non-negative to use as a row index")
     }
 
     /// Returns the column index (`j`) as `usize`.
@@ -74,7 +76,9 @@ where
     ///
     /// Panics if the conversion to `usize` fails.
     pub fn j(&self) -> usize {
-        self.x.try_into().expect("Failed to convert x to usize")
+        self.x
+            .try_into()
+            .expect("x should be non-negative to use as a column index")
     }
 }
 
@@ -661,7 +665,9 @@ where
     ///
     /// Panics if the conversion to `usize` fails.
     pub fn i(&self) -> usize {
-        self.y.try_into().expect("Failed to convert y to usize")
+        self.y
+            .try_into()
+            .expect("y should be non-negative to use as a row index")
     }
 
     /// Returns the column index (`j`) as `usize`.
@@ -673,7 +679,9 @@ where
     ///
     /// Panics if the conversion to `usize` fails.
     pub fn j(&self) -> usize {
-        self.x.try_into().expect("Failed to convert x to usize")
+        self.x
+            .try_into()
+            .expect("x should be non-negative to use as a column index")
     }
 
     /// Returns the depth index (`k`) as `usize`.
@@ -685,7 +693,9 @@ where
     ///
     /// Panics if the conversion to `usize` fails.
     pub fn k(&self) -> usize {
-        self.z.try_into().expect("Failed to convert z to usize")
+        self.z
+            .try_into()
+            .expect("z should be non-negative to use as a depth index")
     }
 }
 
@@ -1256,8 +1266,8 @@ macro_rules! impl_from_tuple_for_vec2 {
                     let x = x as i64;
                     let y = y as i64;
 
-                    let x = T::try_from(x).expect("Failed to convert x");
-                    let y = T::try_from(y).expect("Failed to convert y");
+                    let x = T::try_from(x).expect("x should fit in the vector's component type");
+                    let y = T::try_from(y).expect("y should fit in the vector's component type");
                     Vec2 { x, y }
                 }
             }
@@ -1296,9 +1306,9 @@ macro_rules! impl_from_tuple_for_vec3 {
                     let y = y as i64;
                     let z = z as i64;
 
-                    let x = T::try_from(x).expect("Failed to convert x");
-                    let y = T::try_from(y).expect("Failed to convert y");
-                    let z = T::try_from(z).expect("Failed to convert z");
+                    let x = T::try_from(x).expect("x should fit in the vector's component type");
+                    let y = T::try_from(y).expect("y should fit in the vector's component type");
+                    let z = T::try_from(z).expect("z should fit in the vector's component type");
                     Vec3 { x, y, z }
                 }
             }
@@ -1395,13 +1405,13 @@ mod tests {
         }
 
         #[test]
-        #[should_panic(expected = "Failed to convert x")]
+        #[should_panic(expected = "x should fit in the vector's component type")]
         fn negative_u32_values_panic() {
             let _vec: Vec2<u32> = (-5, 10).into();
         }
 
         #[test]
-        #[should_panic(expected = "Failed to convert x to usize")]
+        #[should_panic(expected = "x should be non-negative to use as a column index")]
         fn usize_conversion_panic() {
             let _vec: Vec2<i32> = (-5, 10).into();
             _vec.j();
@@ -1643,13 +1653,13 @@ mod tests {
         }
 
         #[test]
-        #[should_panic(expected = "Failed to convert z")]
+        #[should_panic(expected = "z should fit in the vector's component type")]
         fn out_of_range_panic() {
             let _vec: Vec3<i8> = (10, 20, 128).into(); // i8 can't hold 128
         }
 
         #[test]
-        #[should_panic(expected = "Failed to convert z to usize")]
+        #[should_panic(expected = "z should be non-negative to use as a depth index")]
         fn usize_conversion_panic() {
             let _vec: Vec3<i32> = (10, 20, -128).into();
             _vec.k();
