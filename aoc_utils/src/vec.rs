@@ -1,6 +1,6 @@
 use std::{
     fmt::Debug,
-    ops::{Add, Div, Sub},
+    ops::{Add, Div, Mul, Sub},
 };
 
 /// A 2D vector with generic coordinates.
@@ -368,6 +368,65 @@ where
         Vec2 {
             x: self.x / rhs,
             y: self.y / rhs,
+        }
+    }
+}
+
+/// Implements the `Mul` trait for multiplying a `Vec2<T>` by a number.
+///
+/// This multiplies both components by the same value, for example to take `n`
+/// steps at once with `position + direction * n`.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Enables conversion from `i64`.
+///   - `TryInto<usize>`: Supports casting to `usize`.
+///   - `Mul<Output = T>`: Supports multiplication.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required for copying values.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Multiplication
+///
+/// - `x` is multiplied by `rhs`
+/// - `y` is multiplied by `rhs`
+///
+/// The number goes on the right: `v * 2` works, but `2 * v` does not.
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec2;
+///
+/// let position = Vec2 { x: 1, y: 2 };
+/// let direction = Vec2 { x: 0, y: -1 };
+/// let after_three_steps = position + direction * 3;
+///
+/// assert_eq!(after_three_steps, Vec2 { x: 1, y: -1 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows.
+impl<T> Mul<T> for Vec2<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Mul<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Multiplies each component of `self` by `rhs`.
+    ///
+    /// - Returns a new `Vec2<T>` where:
+    ///   - `x = self.x * rhs`
+    ///   - `y = self.y * rhs`
+    fn mul(self, rhs: T) -> Self::Output {
+        Vec2 {
+            x: self.x * rhs,
+            y: self.y * rhs,
         }
     }
 }
@@ -777,6 +836,68 @@ where
     }
 }
 
+/// Implements the `Mul` trait for multiplying a `Vec3<T>` by a number.
+///
+/// This multiplies all three components by the same value, for example to take `n`
+/// steps at once with `position + direction * n`.
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Enables conversion from `i64`.
+///   - `TryInto<usize>`: Supports casting to `usize`.
+///   - `Mul<Output = T>`: Supports multiplication.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required for copying values.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Multiplication
+///
+/// - `x` is multiplied by `rhs`
+/// - `y` is multiplied by `rhs`
+/// - `z` is multiplied by `rhs`
+///
+/// The number goes on the right: `v * 2` works, but `2 * v` does not.
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec3;
+///
+/// let position = Vec3 { x: 1, y: 2, z: 3 };
+/// let direction = Vec3 { x: 0, y: -1, z: 2 };
+/// let after_three_steps = position + direction * 3;
+///
+/// assert_eq!(after_three_steps, Vec3 { x: 1, y: -1, z: 9 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows.
+impl<T> Mul<T> for Vec3<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Mul<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Multiplies each component of `self` by `rhs`.
+    ///
+    /// - Returns a new `Vec3<T>` where:
+    ///   - `x = self.x * rhs`
+    ///   - `y = self.y * rhs`
+    ///   - `z = self.z * rhs`
+    fn mul(self, rhs: T) -> Self::Output {
+        Vec3 {
+            x: self.x * rhs,
+            y: self.y * rhs,
+            z: self.z * rhs,
+        }
+    }
+}
+
 // Macros to implement From for multiple integer types
 macro_rules! impl_from_tuple_for_vec2 {
     ($($from_type:ty),+) => {
@@ -986,6 +1107,29 @@ mod tests {
         fn div_vec2_by_zero_panic() {
             let v = Vec2 { x: 1, y: 1 };
             let _result = v / 0;
+        }
+
+        // Mul trait tests
+        #[test]
+        fn mul_vec2() {
+            let v = Vec2 { x: 3, y: -4 };
+            let result = v * 2;
+            assert_eq!(result, Vec2 { x: 6, y: -8 });
+        }
+
+        #[test]
+        fn mul_vec2_by_negative() {
+            let v = Vec2 { x: 3, y: -4 };
+            let result = v * -3;
+            assert_eq!(result, Vec2 { x: -9, y: 12 });
+        }
+
+        #[test]
+        #[cfg(debug_assertions)]
+        #[should_panic(expected = "attempt to multiply with overflow")]
+        fn mul_vec2_overflow_panic() {
+            let v = Vec2 { x: i32::MAX, y: 0 };
+            let _result = v * 2;
         }
     }
 
@@ -1199,6 +1343,40 @@ mod tests {
         fn div_vec3_by_zero_panic() {
             let v = Vec3 { x: 1, y: 1, z: 1 };
             let _result = v / 0;
+        }
+
+        // Mul trait tests
+        #[test]
+        fn mul_vec3() {
+            let v = Vec3 { x: 3, y: -4, z: 5 };
+            let result = v * 2;
+            assert_eq!(result, Vec3 { x: 6, y: -8, z: 10 });
+        }
+
+        #[test]
+        fn mul_vec3_by_negative() {
+            let v = Vec3 { x: 3, y: -4, z: 5 };
+            let result = v * -3;
+            assert_eq!(
+                result,
+                Vec3 {
+                    x: -9,
+                    y: 12,
+                    z: -15
+                }
+            );
+        }
+
+        #[test]
+        #[cfg(debug_assertions)]
+        #[should_panic(expected = "attempt to multiply with overflow")]
+        fn mul_vec3_overflow_panic() {
+            let v = Vec3 {
+                x: i32::MAX,
+                y: 0,
+                z: 0,
+            };
+            let _result = v * 2;
         }
     }
 }
