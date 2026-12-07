@@ -540,6 +540,65 @@ where
     }
 }
 
+/// Implements the `Mul` trait for multiplying two `Vec2<T>` element-wise.
+///
+/// Each component of one vector is multiplied by the matching component of the
+/// other, which is called the Hadamard product. It is not the dot product (see
+/// `dot`) or the cross product (see `cross`).
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Enables conversion from `i64`.
+///   - `TryInto<usize>`: Supports casting to `usize`.
+///   - `Mul<Output = T>`: Supports multiplication.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required for copying values.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Multiplication
+///
+/// - `x` is multiplied by `other.x`
+/// - `y` is multiplied by `other.y`
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec2;
+///
+/// // Flip the y axis, for example to turn grid coordinates (y down) into
+/// // maths coordinates (y up)
+/// let v = Vec2 { x: 3, y: 4 };
+/// let flip_y = Vec2 { x: 1, y: -1 };
+///
+/// assert_eq!(v * flip_y, Vec2 { x: 3, y: -4 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows.
+impl<T> Mul for Vec2<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Mul<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Multiplies `self` and `other` element-wise.
+    ///
+    /// - Returns a new `Vec2<T>` where:
+    ///   - `x = self.x * other.x`
+    ///   - `y = self.y * other.y`
+    fn mul(self, other: Self) -> Self::Output {
+        Vec2 {
+            x: self.x * other.x,
+            y: self.y * other.y,
+        }
+    }
+}
+
 /// A 3D vector with generic coordinates.
 ///
 /// This struct represents a 3D point or vector with components `x`, `y`, and `z`.
@@ -1106,6 +1165,67 @@ where
     }
 }
 
+/// Implements the `Mul` trait for multiplying two `Vec3<T>` element-wise.
+///
+/// Each component of one vector is multiplied by the matching component of the
+/// other, which is called the Hadamard product. It is not the dot product (see
+/// `dot`) or the cross product (see `cross`).
+///
+/// # Generic Requirements
+///
+/// - `T` must implement the following traits:
+///   - `TryFrom<i64>`: Enables conversion from `i64`.
+///   - `TryInto<usize>`: Supports casting to `usize`.
+///   - `Mul<Output = T>`: Supports multiplication.
+///   - `Debug`: Required for debug output.
+///   - `Copy`: Required for copying values.
+///
+/// - The associated error types for `TryFrom<i64>` and `TryInto<usize>` must also implement `Debug`.
+///
+/// # Element-Wise Multiplication
+///
+/// - `x` is multiplied by `other.x`
+/// - `y` is multiplied by `other.y`
+/// - `z` is multiplied by `other.z`
+///
+/// # Example
+///
+/// ```rust
+/// use aoc_utils::vec::Vec3;
+///
+/// // Scale each axis by its own factor
+/// let v = Vec3 { x: 1, y: 2, z: 3 };
+/// let scale = Vec3 { x: 10, y: 100, z: -1 };
+///
+/// assert_eq!(v * scale, Vec3 { x: 10, y: 200, z: -3 });
+/// ```
+///
+/// # Panics
+///
+/// Panics in debug builds if a component overflows.
+impl<T> Mul for Vec3<T>
+where
+    T: TryFrom<i64> + TryInto<usize> + Mul<Output = T> + Debug + Copy,
+    <T as TryFrom<i64>>::Error: Debug,
+    <T as TryInto<usize>>::Error: Debug,
+{
+    type Output = Self;
+
+    /// Multiplies `self` and `other` element-wise.
+    ///
+    /// - Returns a new `Vec3<T>` where:
+    ///   - `x = self.x * other.x`
+    ///   - `y = self.y * other.y`
+    ///   - `z = self.z * other.z`
+    fn mul(self, other: Self) -> Self::Output {
+        Vec3 {
+            x: self.x * other.x,
+            y: self.y * other.y,
+            z: self.z * other.z,
+        }
+    }
+}
+
 // Macros to implement From for multiple integer types
 macro_rules! impl_from_tuple_for_vec2 {
     ($($from_type:ty),+) => {
@@ -1398,6 +1518,29 @@ mod tests {
         fn mul_vec2_number_on_left_unsigned() {
             let v: Vec2<u64> = Vec2 { x: 3, y: 4 };
             assert_eq!(2 * v, Vec2 { x: 6, y: 8 });
+        }
+
+        #[test]
+        fn mul_vec2_element_wise() {
+            let p = Vec2 { x: 3, y: -4 };
+            let q = Vec2 { x: 2, y: 5 };
+            assert_eq!(p * q, Vec2 { x: 6, y: -20 });
+        }
+
+        #[test]
+        fn mul_vec2_element_wise_unsigned() {
+            let p: Vec2<u64> = Vec2 { x: 3, y: 4 };
+            let q = Vec2 { x: 2, y: 5 };
+            assert_eq!(p * q, Vec2 { x: 6, y: 20 });
+        }
+
+        #[test]
+        #[cfg(debug_assertions)]
+        #[should_panic(expected = "attempt to multiply with overflow")]
+        fn mul_vec2_element_wise_overflow_panic() {
+            let p = Vec2 { x: i32::MAX, y: 1 };
+            let q = Vec2 { x: 2, y: 1 };
+            let _result = p * q;
         }
 
         #[test]
@@ -1712,6 +1855,40 @@ mod tests {
         fn mul_vec3_number_on_left_unsigned() {
             let v: Vec3<u64> = Vec3 { x: 3, y: 4, z: 5 };
             assert_eq!(2 * v, Vec3 { x: 6, y: 8, z: 10 });
+        }
+
+        #[test]
+        fn mul_vec3_element_wise() {
+            let p = Vec3 { x: 3, y: -4, z: 5 };
+            let q = Vec3 { x: 2, y: 5, z: -1 };
+            assert_eq!(
+                p * q,
+                Vec3 {
+                    x: 6,
+                    y: -20,
+                    z: -5
+                }
+            );
+        }
+
+        #[test]
+        fn mul_vec3_element_wise_unsigned() {
+            let p: Vec3<u64> = Vec3 { x: 3, y: 4, z: 5 };
+            let q = Vec3 { x: 2, y: 5, z: 1 };
+            assert_eq!(p * q, Vec3 { x: 6, y: 20, z: 5 });
+        }
+
+        #[test]
+        #[cfg(debug_assertions)]
+        #[should_panic(expected = "attempt to multiply with overflow")]
+        fn mul_vec3_element_wise_overflow_panic() {
+            let p = Vec3 {
+                x: i32::MAX,
+                y: 1,
+                z: 1,
+            };
+            let q = Vec3 { x: 2, y: 1, z: 1 };
+            let _result = p * q;
         }
 
         #[test]
