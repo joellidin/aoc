@@ -1,4 +1,5 @@
 // Declare modules
+pub mod linalg;
 pub mod parsing;
 pub mod vec;
 
