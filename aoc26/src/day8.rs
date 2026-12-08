@@ -30,30 +30,20 @@ fn find_initial_index(index: usize, seed_len: usize) -> usize {
     if index < seed_len {
         return index;
     }
-    let mut block_end = seed_len;
-    let mut step = 0;
-    loop {
-        let block_start = block_end;
-        block_end += step + 1;
-        if index < block_end {
-            let pos = index - block_start;
-            // The block is s[step..=2 * step] reversed, so its first character copies s[2 * step]
-            let copied = 2 * step - pos;
-            return find_initial_index(copied, seed_len);
-        }
-        step += 1;
-    }
+    let offset = index - seed_len;
+    let step = ((8 * offset + 1).isqrt() - 1) / 2;
+    let pos = offset - step * (step + 1) / 2;
+    let copied = 2 * step - pos;
+    find_initial_index(copied, seed_len)
 }
 
 fn find_password(parameters: &Parameters, index_offset: usize) -> String {
     let start_index = parameters.start + index_offset - 1;
     let length = parameters.length;
     let seed = parameters.seed.as_bytes();
-    let mut password = String::new();
-    for i in start_index..start_index + length {
-        password.push(seed[find_initial_index(i, seed.len())] as char);
-    }
-    password
+    (start_index..start_index + length)
+        .map(|i| seed[find_initial_index(i, seed.len())] as char)
+        .collect()
 }
 
 pub fn part_1(input: &Parameters) -> String {
